@@ -437,6 +437,26 @@ nav button.plus{box-shadow:0 8px 24px rgba(124,58,237,.55),0 0 0 4px rgba(11,11,
 .sheet .cmd,.sheet .cmh button,.sheet .cmin .btn{display:inline-block;width:auto;border-bottom:0;padding:6px 10px;font-size:18px}.sheet .cmin .btn{font-size:14px;padding:12px 18px}.sheet #cmm{display:block;width:100%;border-bottom:0;font-size:14px}
 .dlic{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:var(--violet);color:#fff;font-size:20px;box-shadow:0 6px 16px rgba(124,58,237,.4);display:flex;align-items:center;justify-content:center}
 .dlic+p{margin:0 48px 0 0}
+/* ===== Step 13: tags + BT Guide ===== */
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tagrow button{padding:6px 12px;border-radius:16px;background:rgba(124,58,237,.3);border:1px solid var(--violet);color:#fff;font-size:13px;font-weight:600}
+.sheet .tglist{max-height:44vh;overflow:auto;margin:6px 0 10px}
+.sheet .tglist .sr{display:flex;text-align:left}
+.stags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 12px;position:relative;z-index:2}
+.stags span{display:inline-flex;background:rgba(124,58,237,.55);border-radius:16px;overflow:hidden}
+.stags button{color:#fff;font-size:13px;font-weight:700;padding:6px 10px}
+#cstat{margin-bottom:8px}
+.gfab{display:block;width:100%;padding:13px;margin-bottom:10px;border-radius:24px;background:linear-gradient(135deg,#7C3AED,#A78BFA);color:#fff;font-weight:800;font-size:15px}
+.sheetbg{z-index:1500}
+.toast{z-index:1600!important}
+.sheet.guide{padding:14px;max-height:82vh;overflow:auto}
+.sheet .ghead{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.sheet .ghead button,.sheet .chips button{display:block;width:auto;border-bottom:0;padding:8px 14px;font-size:14px}
+.sheet .chips button{border:1px solid var(--line)}
+.sheet .chips button.on{border-color:var(--violet)}
+.gitem{border-top:1px solid var(--line);padding:12px 0}
+.gbtns{display:flex;gap:8px;margin-top:10px}
+.sheet .gbtns .btn{display:block;flex:1;text-align:center;text-decoration:none;font-size:14px;padding:11px;border-bottom:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
@@ -876,7 +896,7 @@ async function startApp(){
 /* ---------- main drawing ---------- */
 function draw(){
   stopPoll();
-  document.body.classList.add('nh');document.body.classList.toggle('chat',['community','dm','statusCompose','discoverCompose','addStatus','addDiscover'].includes(cur.name));
+  document.body.classList.add('nh');document.body.classList.toggle('chat',['community','statusCompose','discoverCompose','addStatus','addDiscover'].includes(cur.name));
   const v=VIEWS[cur.name]; if(!v){show('home');return}
   const r=v(cur.params);
   const main=MAIN.includes(cur.name);
@@ -895,8 +915,8 @@ function draw(){
 }
 function navHtml(){
   const t=(k,i,l)=>`<button data-t="${k}" class="${cur.name===k?'on':''}"><span>${i}</span>${l}</button>`;
-  // Matches design: Home | Discover | + | Community | Account
-  return `<nav><div class="in">${t('home','🏠','Home')}${t('discover','🔍','Discover')}<button class="plus" data-t="plus" aria-label="Add">+</button>${t('chat','💬','Chat')}${t('account','👤','Account')}</div></nav>`;
+  // Matches design: Home | Discover | + | Communities | Account
+  return `<nav><div class="in">${t('home','🏠','Home')}${t('discover','🔍','Discover')}<button class="plus" data-t="plus" aria-label="Add">+</button>${t('chat','👥','Communities')}${t('account','👤','Account')}</div></nav>`;
 }
 const soon=(title,icon,text)=>({html:`${topbar(title)}<div class="empty"><i>${icon}</i><b style="color:var(--text)">${esc(title)}</b><p>${esc(text)}</p></div>`});
 
@@ -1076,8 +1096,8 @@ function reportSheet(kind,target){
 
 
 /* ---------- r14: TikTok-style upload flow (Status + Discover) ---------- */
-const UPL={kind:'status',items:[],sel:[],tab:'all',textMode:false,feel:'',bg:0};
-const upReset=k=>{UPL.kind=k;UPL.items=[];UPL.sel=[];UPL.tab='all';UPL.textMode=false;UPL.feel='';UPL.bg=0};
+const UPL={kind:'status',items:[],sel:[],tab:'all',textMode:false,feel:'',bg:0,tags:[]};
+const upReset=k=>{UPL.kind=k;UPL.items=[];UPL.sel=[];UPL.tab='all';UPL.textMode=false;UPL.feel='';UPL.bg=0;UPL.tags=[]};
 const FEELS=[['😊','happy'],['😍','loved'],['😎','cool'],['🤩','excited'],['🙏','blessed'],['😋','hungry'],['😴','tired'],['🥳','celebrating'],['😢','sad'],['😤','motivated']];
 const EMOJIS='😀😂🥹😍😎🤩🥳🙏👏🔥💯❤️💜✨🎉🍔🍕🍗🍰☕🛍️💸🏆👑📍'.match(/\p{Extended_Pictographic}️?/gu);
 const TXT_BG=[['#4B0082','#7A1FFF'],['#1c0a4a','#E040FB'],['#0E7C66','#2FD6A3'],['#D99A1E','#FFE08A']];
@@ -1213,7 +1233,7 @@ const VIEWS={
     ${rankCard}
     ${bizCardHome}
 
-    <div class="srchwrap"><div class="srch"><input id="q" placeholder="Search businesses and people" autocomplete="off"><button class="mapb" id="mp" aria-label="Map">🗺️</button></div><div id="sdrop" class="sdrop" style="display:none"></div></div>
+    <div class="srchwrap"><div class="srch"><input id="q" placeholder="Business name or exact @username" autocomplete="off"><button class="mapb" id="mp" aria-label="Map">🗺️</button></div><div id="sdrop" class="sdrop" style="display:none"></div></div>
 
     <div id="hero"><div class="card hero">
       <div class="hero-bg"></div>
@@ -1500,7 +1520,8 @@ const VIEWS={
     if(!tm&&!items.length){setTimeout(()=>show('addStatus',{},false),0);return {html:''}}
     const prev=tm?`<div class="uptextbox" id="utb" style="background:linear-gradient(135deg,${TXT_BG[UPL.bg][0]},${TXT_BG[UPL.bg][1]})"><textarea id="utx" maxlength="300" placeholder="Type your status" style="color:${UPL.bg===3?'#2a1552':'#fff'}"></textarea><div class="swatches">${TXT_BG.map((c,i)=>`<button data-bg="${i}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" class="${i===UPL.bg?'on':''}"></button>`).join('')}</div></div>`
       :`<div class="uprev">${items.map(x=>x.v?`<video src="${x.url}" muted playsinline loop autoplay></video>`:`<img src="${x.url}" alt="">`).join('')}${items.length>1?`<span class="upn">${items.length} items</span>`:''}</div>`;
-    return {html:`<div class="upfull"><div class="uptoprow"><button class="ib" data-back>‹</button><button class="uppill" id="ufeel">😊 Feeling</button><button class="uppill" id="uemo">＋ Add emoji</button></div>
+    return {html:`<div class="upfull"><div class="uptoprow"><button class="ib" data-back>‹</button><button class="uppill" id="ufeel">😊 Feeling</button><button class="uppill" id="uemo">＋ Add emoji</button><button class="uppill" id="utag">@ Tag</button></div>
+    <div class="tagrow" id="utags"></div>
     <div class="uprail"><button id="uaa" aria-label="Text">Aa<small>Text</small></button></div>
     ${prev}<div class="err" id="er" style="text-align:center"></div>
     <div class="composer upbar"><div class="in" style="align-items:center"><input id="ucap" maxlength="150" placeholder="${tm?'Add a caption (optional)':'Message'}" autocomplete="off"><button class="btn sm2" id="upost" style="width:auto;padding:14px 26px">Post</button></div></div></div>`,
@@ -1511,6 +1532,7 @@ const VIEWS={
         o.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UPL.feel=b.dataset.f;$('ufeel').textContent=UPL.feel;o.remove()});
         const c=o.querySelector('#fclr');if(c)c.onclick=()=>{UPL.feel='';$('ufeel').textContent='😊 Feeling';o.remove()}});
       if(UPL.feel)$('ufeel').textContent=UPL.feel;
+      paintTags();$('utag').onclick=openTagPicker;
       $('uemo').onclick=()=>upSheet(`<b>Add emoji</b><div class="emg e2">${EMOJIS.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div>`,o=>{
         o.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const t=tm?$('utx'):cap;t.value+=b.dataset.e;t.focus();o.remove()})});
       document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{UPL.bg=+b.dataset.bg;const t=$('utx').value;window.__upKeep=true;show('statusCompose',{},false);setTimeout(()=>{if($('utx'))$('utx').value=t},0)});
@@ -1519,16 +1541,20 @@ const VIEWS={
         let files=items.map(x=>x.f);
         if(tm){const t=($('utx').value||'').trim();if(!t){$('er').textContent='Type something first';return}files=[await textToFile(t,UPL.bg)]}
         let caption=(cap.value||'').trim();if(UPL.feel)caption=(caption+(caption?' — ':'')+'feeling '+UPL.feel).slice(0,150);
-        $('upost').disabled=true;let done=0;
+        const tags=[...UPL.tags],bizT=tags.filter(t=>t.kind==='business'),pplT=tags.filter(t=>t.kind==='person');
+        $('upost').disabled=true;
+        if(bizT.length&&!await tagNotice(bizT.map(t=>t.name))){$('upost').disabled=false;return}
+        let done=0;
         try{
           for(const f of files){
             $('er').textContent=files.length>1?`Posting ${done+1} of ${files.length}…`:'Uploading…';
             const bad=await validateMediaFile(f,{allowVideo:true,allowImage:true});if(bad)throw new Error(bad);
             const isV=f.type.startsWith('video');const url=await uploadToCloudinary(f,isV?'video':'image');if(!url)throw new Error('Upload failed');
-            const {error}=await sb.rpc('post_story',{p_media_url:url,p_media_type:isV?'video':'image',p_caption:caption||null});if(error)throw error;done++;
+            const base={p_media_url:url,p_media_type:isV?'video':'image',p_caption:caption||null};
+            const {error}=tags.length?await sb.rpc('post_story_tagged',{...base,p_people:pplT.map(t=>t.id),p_businesses:bizT.map(t=>t.id)}):await sb.rpc('post_story',base);if(error)throw error;done++;
           }
           toast(done>1?done+' statuses posted ✓ (24h)':'Status posted ✓ (24h)');upReset('status');stack=[{name:'chat',params:{}}];show('chat');
-        }catch(e){$('er').textContent=(e&&e.message)||'Upload failed';$('upost').disabled=false}
+        }catch(e){if(done&&!tm)UPL.sel.splice(0,done);$('er').textContent=(done?done+' posted. ':'')+((e&&e.message)||'Upload failed');$('upost').disabled=false}
       };
     }};
   },
@@ -1581,7 +1607,8 @@ const VIEWS={
     <button class="btn" id="goScan" style="margin-top:6px">Scan to check in</button>`,bind(){$('goScan').onclick=()=>show('scanner')}};
   },
   map(p={}){
-    return {html:`${topbar('BT Map')}<div id="mmsg"></div><div id="map" style="position:relative"></div>`,async bind(){
+    return {html:`${topbar('BT Map')}<button class="gfab" id="gbtn">🧭 BT Guide</button><div id="mmsg"></div><div id="map" style="position:relative"></div>`,async bind(){
+      $('gbtn').onclick=openGuide;
       const msg=$('mmsg'),box=$('map');
       box.innerHTML='<div class="empty"><i>📡</i>Finding your location…</div>';
       const pos=await getPos();
@@ -1780,7 +1807,7 @@ const VIEWS={
       if(error){$('er').textContent=error.message;return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
   },
   blocked(){
-    return {html:`${topbar('Blocked accounts')}<p class="muted">Blocked people cannot message you or follow you.</p>
+    return {html:`${topbar('Blocked accounts')}<p class="muted">Blocked people cannot follow or tag you.</p>
     <div class="row"><input id="bu" placeholder="Username to block" autocapitalize="none" style="margin:0"><button class="btn sm2" id="bb">Block</button></div><div class="err" id="er" style="margin-top:8px"></div><div id="bl"></div>`,
     bind(){const load=async()=>{const {data}=await sb.from('blocks').select('blocked_id,created_at');const ids=(data||[]).map(r=>r.blocked_id);let ps=[];
         if(ids.length){const r=await sb.from('profiles').select('id,username,display_name').in('id',ids);ps=r.data||[]}
@@ -1860,19 +1887,19 @@ function liveSearch(inp,box,o={}){
   const paint=()=>{
     const q=inp.value.trim();
     const rows=last.filter(r=>!o.filter||o.filter()==='all'||r.kind===o.filter());
-    box.innerHTML=(rows.length?rows.map(resultRow).join(''):`<div class="muted sm" style="padding:14px">No results for “${esc(q)}”.</div>`)
+    box.innerHTML=(rows.length?rows.map(resultRow).join(''):`<div class="muted sm" style="padding:14px">No results for “${esc(q)}”. To find a person, type their full username.</div>`)
       +(!full&&rows.length?`<button class="sr" data-all="1"><div class="ava round" style="background:var(--s2)">🔍</div><div class="grow nm">See all results for “${esc(q)}”</div></button>`:'');
     box.querySelectorAll('.sr[data-id]').forEach(b=>b.onclick=()=>{ if(o.pick)o.pick(b.dataset.k,b.dataset.id); else openResult(b.dataset.k,b.dataset.id) });
     const all=box.querySelector('[data-all]');if(all)all.onclick=()=>{query=inp.value;show('search')};
   };
   const run=async()=>{
     const q=inp.value.trim(),my=++seq;
-    if(!q){last=[];box.innerHTML=full?'<p class="muted sm" style="padding:6px 4px">Type a name or @username…</p>':'';box.style.display=full?'block':'none';return}
+    if(!q){last=[];box.innerHTML=full?'<p class="muted sm" style="padding:6px 4px">Type a business name, or a friend’s exact @username…</p>':'';box.style.display=full?'block':'none';return}
     box.style.display='block';
     if(!last.length)box.innerHTML='<div class="muted sm" style="padding:14px">Searching…</div>';
-    const {data,error}=await sb.rpc('search_all',{p_q:q.replace(/^@/,''),p_limit:limit});
+    const {data,error}=await sb.rpc('find_all',{p_q:q.replace(/^@/,''),p_limit:limit});
     if(my!==seq)return;
-    if(error){box.innerHTML='<div class="muted sm" style="padding:14px">Search is not ready yet. Run bt_step6.sql in Supabase.</div>';return}
+    if(error){box.innerHTML='<div class="muted sm" style="padding:14px">Search is not ready yet. Run bt_step13.sql in Supabase.</div>';return}
     last=data||[];paint();
   };
   inp.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};
@@ -1884,7 +1911,7 @@ Object.assign(VIEWS,{
 /* ---------- search page ---------- */
 search(){
   let kind='all';
-  return {html:`<div class="top"><button class="ib" data-back>‹</button><div class="grow"><input id="q" placeholder="Search people and businesses" value="${esc(query)}" autocomplete="off" style="margin:0"></div></div>
+  return {html:`<div class="top"><button class="ib" data-back>‹</button><div class="grow"><input id="q" placeholder="Business name or exact @username" value="${esc(query)}" autocomplete="off" style="margin:0"></div></div>
   <div class="chips" id="sch"><button class="on" data-f="all">All</button><button data-f="person">People</button><button data-f="business">Businesses</button></div><div id="list"></div>`,
   bind(){
     const L=liveSearch($('q'),$('list'),{full:true,limit:25,filter:()=>kind});
@@ -1915,10 +1942,9 @@ profile(p){
       ${u.bio?`<p style="margin:6px 10px 14px;line-height:1.45">${esc(u.bio)}</p>`:'<div style="height:8px"></div>'}</div>
       <div class="acts">${mine?`<button class="btn" id="ed">Edit profile</button>`
         :`<button class="btn ${u.i_follow?'ghost':''}" id="fl">${u.i_follow?(u.follows_me?'Friends ✓':'Following ✓'):(u.follows_me?'Follow back':'Follow')}</button>
-          <button class="btn ghost" id="ms">Message</button>
           ${canLike?`<button class="ibx ${u.i_liked?'on':''}" id="lk" aria-label="Like">${u.i_liked?'❤️':'🤍'}</button>`:''}
           <button class="ibx" id="mo" aria-label="More">⋯</button>`}</div>
-      ${!mine&&!u.i_follow?'<p class="muted sm" style="text-align:center;margin-top:10px">Follow to send messages. If they follow you back you can chat freely.</p>':''}`;
+      ${!mine&&!u.i_follow?'<p class="muted sm" style="text-align:center;margin-top:10px">When you both follow each other, you can tag one another in statuses.</p>':''}`;
       sb.rpc('hierarchy_tags',{p_user:u.id}).then(r=>{const el=$('ht');if(!el||r.error||!r.data||!r.data.length)return;
         el.innerHTML=r.data.map(t=>`<span class="hbadge ${t.tier}">${t.tier==='don'?'👑 Don':'🐕 Top Dog'} · ${esc(t.business_name)}</span>`).join(' ')});
       if(mine){$('ed').onclick=()=>show('editProfile');return}
@@ -1926,8 +1952,6 @@ profile(p){
         if(u.i_follow&&!confirm('Unfollow @'+u.username+'?'))return;
         if(await setFollow(u.id,!u.i_follow))load();
       };
-      $('ms').onclick=()=>{ if(!u.i_follow){toast('Follow @'+u.username+' first to message them');return}
-        show('dm',{id:u.id,name:u.display_name||u.username,username:u.username,avatar:u.avatar_url}) };
       const lk=$('lk');if(lk)lk.onclick=async()=>{
         lk.disabled=true;const {data:r,error:e}=await sb.rpc('toggle_like',{p_user:u.id});lk.disabled=false;
         if(e){toast(fe(e));return}
@@ -1935,7 +1959,7 @@ profile(p){
       $('mo').onclick=()=>sheet([
         {t:'Report @'+u.username,fn:()=>reportSheet('user',u.id)},
         {t:u.i_blocked?'Unblock @'+u.username:'Block @'+u.username,danger:!u.i_blocked,fn:async()=>{
-          if(!u.i_blocked&&!confirm('Block @'+u.username+'? They will not be able to follow or message you.'))return;
+          if(!u.i_blocked&&!confirm('Block @'+u.username+'? They will not be able to follow or tag you.'))return;
           if(u.i_blocked)await sb.from('blocks').delete().eq('blocker_id',me.id).eq('blocked_id',u.id);
           else{await sb.from('blocks').insert({blocker_id:me.id,blocked_id:u.id});await sb.from('follows').delete().eq('follower_id',me.id).eq('followee_id',u.id)}
           toast(u.i_blocked?'Unblocked':'Blocked');back()}}]);
@@ -1991,7 +2015,7 @@ biz(p){
 community(p){
   const bid=p.id;let lastId=0,info=null,replyTo=null;const seen=new Map();
   return {html:`<div class="chead"><button class="ib" data-back>‹</button><button class="row grow" id="ch" style="text-align:left"><div id="chav"></div><div class="grow"><div class="nm" id="chn">Community</div><div class="muted sm" id="chs">&nbsp;</div></div></button><button class="ib" id="chm" aria-label="Menu">⋮</button></div>
-  <div id="msgs" class="msgs"></div><div class="composer" id="comp"></div>`,
+  <div class="hs" id="cstat" style="display:none"></div><div id="msgs" class="msgs"></div><div class="composer" id="comp"></div>`,
   async bind(){
     if(!UUID.test(String(bid)))return;
     const r=await sb.rpc('business_summary',{p_business:bid});info=r.data&&r.data[0];
@@ -2018,7 +2042,7 @@ community(p){
       $('sd').onclick=send;$('mi').onkeydown=e=>{if(e.key==='Enter')send()};
       $('rx').onclick=()=>{replyTo=null;$('rb').style.display='none'};
     };
-    drawComp();
+    drawComp();loadCommunityStatuses(bid);
     const paint=(rows,replace)=>{
       const box=$('msgs');if(!box)return;
       const near=(window.innerHeight+window.scrollY)>=document.body.scrollHeight-160;
@@ -2078,75 +2102,6 @@ members(p){
     $('more').onclick=load;load();
   }};
 },
-
-/* ---------- direct messages (mutual follow) ---------- */
-dm(p){
-  const oid=p.id;let lastId=0;const seen=new Set();let u=null;
-  return {html:`<div class="chead"><button class="ib" data-back>‹</button><button class="row grow" id="ch" style="text-align:left">${picAva(p.avatar,p.name,'sm')}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="muted sm">@${esc(p.username||'')}</div></div></button></div>
-  <div id="note"></div><div id="msgs" class="msgs"></div><div class="composer"><div class="in"><input id="mi" maxlength="2000" placeholder="Message" autocomplete="off"><button class="sendb" id="sd" aria-label="Send">➤</button></div></div>`,
-  async bind(){
-    if(!UUID.test(String(oid)))return;
-    $('ch').onclick=()=>show('profile',{id:oid});
-    const r=await sb.rpc('profile_summary',{p_user:oid});u=r.data&&r.data[0];
-    if(cur.name!=='dm')return;
-    if(!u){$('msgs').innerHTML='<div class="empty"><i>🔒</i>You cannot message this account.</div>';$('mi').disabled=true;return}
-    const pull=async first=>{
-      const flt=`and(sender_id.eq.${me.id},recipient_id.eq.${oid}),and(sender_id.eq.${oid},recipient_id.eq.${me.id})`;
-      let q=sb.from('messages').select('id,sender_id,body,created_at').or(flt);
-      q=first?q.order('id',{ascending:false}).limit(80):q.gt('id',lastId).order('id',{ascending:true}).limit(100);
-      const {data,error}=await q;if(cur.name!=='dm'||error)return;
-      let rows=data||[];if(first)rows=rows.reverse();
-      const box=$('msgs');if(!box)return;
-      const near=(window.innerHeight+window.scrollY)>=document.body.scrollHeight-160;
-      if(first&&!rows.length)box.innerHTML='<div class="empty" id="e0"><i>💬</i>Say hello to '+esc(p.name)+'.</div>';
-      if(rows.length&&$('e0'))$('e0').remove();
-      rows.forEach(m=>{if(seen.has(m.id))return;seen.add(m.id);lastId=Math.max(lastId,m.id);const mine=m.sender_id===me.id;
-        const d=document.createElement('div');d.className='mrow'+(mine?' me':'');
-        d.innerHTML=`<div class="mline">${mine?avaHtml(profile,'sm'):picAva(p.avatar,p.name,'sm')}<div class="mcol"><div class="msg ${mine?'me':''}">${esc(m.body)}<div class="mt">${clock(m.created_at)}</div></div></div></div>`;dayChip(box,m.created_at);box.appendChild(d);
-        if(!mine&&!u.i_follow){}});
-      if(first||(near&&rows.length))window.scrollTo(0,document.body.scrollHeight);
-      const theirs=[...document.querySelectorAll('.mrow:not(.me)')].length>0;
-      $('note').innerHTML=!u.i_follow?'<div class="card sm muted">Follow @'+esc(u.username)+' to message them.</div>'
-        :(!u.follows_me&&!theirs?'<div class="card sm muted">They will see your message and can reply once they follow you back.</div>':'');
-    };
-    const send=async()=>{const body=$('mi').value.trim();if(!body)return;
-      if(!u.i_follow){toast('Follow @'+u.username+' first');return}
-      $('sd').disabled=true;const {error}=await sb.from('messages').insert({sender_id:me.id,recipient_id:oid,body});$('sd').disabled=false;
-      if(error){toast(/row-level|policy/.test(error.message)?'You cannot message this person right now.':'Could not send');return}
-      $('mi').value='';pull(false)};
-    $('sd').onclick=send;$('mi').onkeydown=e=>{if(e.key==='Enter')send()};
-    await pull(true);
-    stopPoll();window.__poll=setInterval(()=>{if(document.visibilityState==='visible'&&cur.name==='dm')pull(false)},5000);
-  }};
-},
-
-/* ---------- chat tab ---------- */
-chat(){
-  let filter='all',convs=[],coms=[];
-  return {html:`<div class="top"><b style="font-size:22px">Chat</b></div>
-  <div class="srchwrap"><div class="srch"><input id="cq" placeholder="Search people or businesses" autocomplete="off"></div><div id="cdrop" class="sdrop" style="display:none"></div></div>
-  <div class="chips" id="cf"><button class="on" data-f="all">All</button><button data-f="dm">Chats</button><button data-f="com">Communities</button></div>
-  <div id="clist">${skel(5)}</div>`,
-  async bind(){
-    liveSearch($('cq'),$('cdrop'),{limit:8});
-    const paint=()=>{
-      const rows=[...(filter!=='com'?convs.map(c=>({t:'dm',at:c.last_at,c})):[]),...(filter!=='dm'?coms.map(c=>({t:'com',at:c.last_at,c})):[])].sort((a,b)=>new Date(b.at)-new Date(a.at));
-      $('clist').innerHTML=rows.length?rows.map((r,i)=>{const c=r.c;
-        return r.t==='dm'
-          ?`<button class="sr" data-i="${i}">${picAva(c.avatar_url,c.display_name)}<div class="grow"><div class="nm">${esc(c.display_name||c.username)}</div><div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last_mine?'You: ':''}${esc(c.last_body)}</div></div><span class="muted sm">${timeAgo(c.last_at)}</span></button>`
-          :`<button class="sr" data-i="${i}">${bizPic(c.logo_url)}<div class="grow"><div class="nm">${esc(c.name)} <span class="tg">Community</span></div><div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last_body?esc(c.last_body):nfol(c.members).replace('follower','member')}</div></div><span class="muted sm">${c.last_body?timeAgo(c.last_at):''}</span></button>`}).join('')
-        :`<div class="empty"><i>💬</i><b style="color:var(--text)">${filter==='com'?'No communities yet':'No chats yet'}</b><p>${filter==='com'?'Follow a business to join its community.':'Search for someone above and follow them to start chatting.'}</p></div>`;
-      document.querySelectorAll('#clist .sr').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.i],c=r.c;
-        if(r.t==='dm')show('dm',{id:c.other_id,name:c.display_name||c.username,username:c.username,avatar:c.avatar_url});else show('community',{id:c.id})});
-    };
-    document.querySelectorAll('#cf button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('#cf button').forEach(x=>x.classList.toggle('on',x===b));paint()});
-    const [a,b]=await Promise.all([sb.rpc('my_conversations'),sb.rpc('my_communities')]);
-    if(cur.name!=='chat')return;
-    if(a.error&&b.error){$('clist').innerHTML='<div class="empty"><i>⚙️</i>Run bt_step6.sql in Supabase to switch on chats.</div>';return}
-    convs=a.data||[];coms=b.data||[];paint();
-  }};
-},
-communities(){ return VIEWS.chat() },
 
 /* ---------- businesses near me (list) ---------- */
 nearby(){
@@ -2317,7 +2272,7 @@ changeEmail(){
     if(error){$('er').textContent=error.message;return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
 },
 deleteAccount(){
-  return {html:`${topbar('Delete account')}<div class="card"><b style="color:var(--red)">This cannot be undone.</b><p class="muted sm" style="margin:8px 0 0;line-height:1.5">Your profile, follows, messages, check-ins and EXP are permanently deleted. If you own a business, its page and community are deleted too.</p></div>
+  return {html:`${topbar('Delete account')}<div class="card"><b style="color:var(--red)">This cannot be undone.</b><p class="muted sm" style="margin:8px 0 0;line-height:1.5">Your profile, follows, posts, check-ins and EXP are permanently deleted. If you own a business, its page and community are deleted too.</p></div>
   <label class="f">Type DELETE to confirm</label><input id="dc" autocapitalize="characters" autocomplete="off"><div class="err" id="er"></div><button class="btn" id="sv" style="background:var(--red)">Delete my account</button>`,
   bind(){$('sv').onclick=async()=>{if($('dc').value.trim()!=='DELETE'){$('er').textContent='Type DELETE exactly to continue';return}
     if(!confirm('Delete your BT account forever?'))return;
@@ -2571,6 +2526,86 @@ async function bizWizard(step=1,d={}){
   }
 }
 
+/* ---------- status tags ---------- */
+function paintTags(){
+  const box=$('utags');if(!box)return;
+  box.innerHTML=(UPL.tags||[]).map((t,i)=>`<button data-rt="${i}">${t.kind==='business'?'🏪 '+esc(t.name):'@'+esc(t.username)} ✕</button>`).join('');
+  box.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{UPL.tags.splice(+b.dataset.rt,1);paintTags()});
+}
+function openTagPicker(){
+  upSheet(`<b>Tag in your status</b><input id="tgq" placeholder="Search name or username" autocomplete="off" style="margin-top:10px"><div id="tgl" class="tglist"></div><button class="btn" id="tgd">Done</button>`,o=>{
+    const list=o.querySelector('#tgl'),inp=o.querySelector('#tgq');let seq=0,timer=null;
+    const run=async()=>{
+      const my=++seq,{data,error}=await sb.rpc('tag_options',{p_q:inp.value.trim()||null});
+      if(my!==seq||!o.isConnected)return;
+      if(error){list.innerHTML='<p class="muted sm">Tagging is not ready yet. Run bt_step13.sql in Supabase.</p>';return}
+      const rows=data||[];
+      list.innerHTML=rows.length?rows.map((r,i)=>`<button class="sr" data-i="${i}">${r.kind==='business'?bizPic(r.avatar_url,'sm'):picAva(r.avatar_url,r.name,'sm')}<div class="grow"><div class="nm">${esc(r.name)}</div><div class="muted sm">${r.kind==='business'?'Business you follow':'@'+esc(r.username)}</div></div><span class="vl" data-m>${UPL.tags.some(t=>t.id===r.id)?'✓':''}</span></button>`).join('')
+        :'<p class="muted sm" style="padding:8px">No match. You can tag businesses you follow, and people who follow you back.</p>';
+      list.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.i],k=UPL.tags.findIndex(t=>t.id===r.id);
+        if(k>=0)UPL.tags.splice(k,1);else{if(UPL.tags.length>=10){toast('You can tag up to 10');return}UPL.tags.push(r)}
+        b.querySelector('[data-m]').textContent=k>=0?'':'✓';paintTags()});
+    };
+    inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(run,200)};
+    o.querySelector('#tgd').onclick=()=>o.remove();run();
+  });
+}
+// asks before posting a status that tags a business
+function tagNotice(names){
+  return new Promise(res=>{
+    const o=document.createElement('div');o.className='sheetbg';
+    o.innerHTML=`<div class="sheet" style="padding:16px"><b>Who can see this</b><p style="line-height:1.5">Everyone in the <b>${names.map(esc).join(', ')}</b> ${names.length>1?'communities':'community'} can see this status, as well as the people who can normally see your statuses.</p><button class="btn" id="tny">Post status</button><button class="cancel" id="tnn">Go back</button></div>`;
+    const end=v=>{o.remove();res(v)};
+    o.onclick=e=>{if(e.target===o||e.target.id==='tnn')end(false);else if(e.target.id==='tny')end(true)};
+    document.body.appendChild(o);
+  });
+}
+async function loadCommunityStatuses(bid){
+  const r=await sb.rpc('community_statuses',{p_business:bid});
+  const box=$('cstat');if(!box||cur.name!=='community'||r.error)return;
+  const rows=r.data||[];
+  box.style.display=rows.length?'flex':'none';
+  const map=new Map();
+  rows.forEach(s=>{if(!map.has(s.user_id))map.set(s.user_id,{uid:s.user_id,name:s.display_name||s.username,avatar_url:s.avatar_url,mine:s.user_id===me.id,items:[]});map.get(s.user_id).items.unshift({...s,seen:true,noViews:true})});
+  const groups=[...map.values()];
+  box.innerHTML=groups.map((g,i)=>`<button class="stt" data-i="${i}"><div class="ring">${picAva(g.avatar_url,g.name,'md')}</div><div class="sm">${esc(String(g.name).split(' ')[0])}</div></button>`).join('');
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openStories(groups.map(g=>({...g,items:[...g.items]})),+b.dataset.i,()=>loadCommunityStatuses(bid)));
+}
+
+/* ---------- BT Guide: quick choices over real BT businesses (no paid AI) ---------- */
+const GUIDE_CHOICES=[
+  {k:'all',t:'📍 Near me'},
+  {k:'food',t:'🍲 Food',re:/food|drink|restaurant|eatery|canteen|caf[eé]|bakery|snack|kitchen|buka|suya|shawarma/i},
+  {k:'print',t:'🖨️ Printing',re:/print|photocopy|business cent(er|re)|cyber|typing|stationer/i},
+  {k:'data',t:'📶 Data',re:/\bdata\b|airtime|recharge|\bpos\b|telecom|phone|mobile|gsm/i}];
+function openGuide(){
+  const o=document.createElement('div');o.className='sheetbg';
+  o.innerHTML=`<div class="sheet guide"><div class="ghead"><b>🧭 BT Guide</b><button id="gx" aria-label="Close">✕</button></div><p class="muted sm">What do you need?</p>
+  <div class="chips" id="gc">${GUIDE_CHOICES.map(c=>`<button data-k="${c.k}">${c.t}</button>`).join('')}</div><div id="gr"></div></div>`;
+  document.body.appendChild(o);
+  const close=()=>o.remove();
+  o.onclick=e=>{if(e.target===o)close()};o.querySelector('#gx').onclick=close;
+  const out=o.querySelector('#gr');let seq=0;
+  const run=async c=>{
+    const my=++seq;out.innerHTML='<p class="muted sm">Finding your location…</p>';
+    const pos=await getPos();if(my!==seq||!o.isConnected)return;
+    if(!pos){out.innerHTML='<p class="muted">Turn on location for this site, then tap your choice again.</p>';return}
+    out.innerHTML='<p class="muted sm">Looking around you…</p>';
+    const [n,m]=await Promise.all([sb.rpc('nearby_businesses',{p_lat:pos.lat,p_lng:pos.lng,p_radius:10000,p_limit:60}),sb.rpc('my_communities')]);
+    if(my!==seq||!o.isConnected)return;
+    if(n.error){out.innerHTML='<p class="muted">Could not search right now. Check your connection and try again.</p>';return}
+    const mine=new Set((m.data||[]).map(x=>x.id));
+    const found=(n.data||[]).filter(b=>b.lat!=null&&b.lng!=null&&(!c.re||c.re.test((b.category||'')+' '+(b.name||'')))).sort((a,b)=>a.distance_m-b.distance_m);
+    if(!found.length){out.innerHTML=`<p class="muted">No BT business for this within 10 km yet.${c.re?' Try “Near me” to see everything close to you.':''}</p>`;return}
+    out.innerHTML=found.slice(0,5).map((b,i)=>{
+      const why=[i===0?'Closest to you':'',mine.has(b.id)?'You follow this business':'',Number(b.follower_count)>0?nfol(Number(b.follower_count)):''].filter(Boolean).join(' · ');
+      return `<div class="gitem"><div class="row">${bizPic(b.logo_url,'sm')}<div class="grow"><div class="nm">${esc(b.name)}</div><div class="muted sm">${esc(b.category||'Business')} · ${km(b.distance_m)} away</div>${why?`<div class="vl sm">${esc(why)}</div>`:''}</div></div>
+      <div class="gbtns"><a class="btn sm2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(b.lat)},${Number(b.lng)}">Directions</a><button class="btn ghost sm2" data-v="${esc(b.id)}">View</button></div></div>`}).join('');
+    out.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{close();show('biz',{id:b.dataset.v})});
+  };
+  o.querySelectorAll('#gc button').forEach(b=>b.onclick=()=>{o.querySelectorAll('#gc button').forEach(x=>x.classList.toggle('on',x===b));run(GUIDE_CHOICES.find(c=>c.k===b.dataset.k))});
+}
+
 /* ---------- status (stories) viewer ---------- */
 function openStories(groups,gi,onClose){
   let g=gi,i=0,timer=null;
@@ -2584,19 +2619,29 @@ function openStories(groups,gi,onClose){
     o.innerHTML=`<div class="sbars">${grp.items.map((_,k)=>`<i class="${k<i?'done':''}"><b id="${k===i?'sbar':''}"></b></i>`).join('')}</div>
     <div class="shead">${picAva(grp.avatar_url,grp.name,'sm')}<div class="grow"><b>${esc(grp.mine?'Your status':grp.name)}</b><div class="sm" style="opacity:.8">${timeAgo(s.created_at)}</div></div>${grp.mine?'<button id="sdel" aria-label="Delete">🗑</button>':''}<button id="sx" aria-label="Close">✕</button></div>
     <div class="smedia">${vid?`<video id="svid" src="${esc(s.media_url)}" playsinline autoplay></video>`:`<img src="${esc(s.media_url)}" alt="">`}</div>
+    <div class="stags" id="stags"></div>
     ${s.caption?`<div class="scap">${esc(s.caption)}</div>`:''}
-    ${grp.mine?`<button class="sviews" id="svw">👁 ${s.views||0} view${s.views===1?'':'s'}</button>`:''}
+    ${grp.mine&&!s.noViews?`<button class="sviews" id="svw">👁 ${s.views||0} view${s.views===1?'':'s'}</button>`:''}
     <button class="szl" id="sprev" aria-label="Previous"></button><button class="szr" id="snext" aria-label="Next"></button>`;
     const bar=$('sbar'),run=sec=>{if(!bar)return;bar.style.animationDuration=sec+'s';bar.classList.add('run')};
     if(vid){const v=$('svid');v.onloadedmetadata=()=>run(Math.min(v.duration||15,60));v.onended=next;v.onerror=()=>{timer=setTimeout(next,2500)}}
     else{run(5);timer=setTimeout(next,5000)}
     $('sx').onclick=close;$('sprev').onclick=prev;$('snext').onclick=next;
+    sb.rpc('story_tag_list',{p_story:String(s.id)}).then(r=>{
+      const box=o.querySelector('#stags');if(!box||r.error||groups[g]!==grp||grp.items[i]!==s)return;
+      const tags=r.data||[];
+      box.innerHTML=tags.map((t,k)=>`<span><button data-go="${k}">${t.kind==='business'?'🏪 ':''}${esc(t.label)}</button>${t.can_remove?`<button data-del="${k}" aria-label="Remove tag">✕</button>`:''}</span>`).join('');
+      box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=tags[+b.dataset.go];clearTimeout(timer);o.remove();document.body.style.overflow='';show(t.kind==='business'?'biz':'profile',{id:t.target_id})});
+      box.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const t=tags[+b.dataset.del];clearTimeout(timer);
+        if(confirm('Remove the tag for '+t.label+'?')){const x=await sb.rpc('remove_story_tag',{p_tag:t.tag_id});toast(x.error?fe(x.error):'Tag removed')}
+        render()});
+    });
     if(!grp.mine&&!s.seen){s.seen=true;sb.rpc('mark_story_seen',{p_id:s.id})}
     if(grp.mine){
       $('sdel').onclick=async()=>{if(!confirm('Delete this status?'))return;
         const {error}=await sb.from('stories').delete().eq('id',s.id);if(error){toast('Could not delete');return}
         grp.items.splice(i,1);if(!grp.items.length){groups.splice(g,1);if(!groups.length){close();return}if(g>=groups.length)g=groups.length-1;i=0}else if(i>=grp.items.length)i=grp.items.length-1;render()};
-      $('svw').onclick=async()=>{clearTimeout(timer);const v=$('svid');if(v)v.pause();
+      if($('svw'))$('svw').onclick=async()=>{clearTimeout(timer);const v=$('svid');if(v)v.pause();
         const r=await sb.rpc('story_viewers',{p_id:s.id});const rows=r.data||[];
         const sh=document.createElement('div');sh.className='sheetbg';sh.style.zIndex=300;
         sh.innerHTML=`<div class="sheet" style="max-height:60vh;overflow:auto"><div style="padding:12px;font-weight:700">Seen by ${rows.length}</div>${rows.length?rows.map(u=>`<div class="sr">${picAva(u.avatar_url,u.display_name,'sm')}<div class="grow"><div class="nm">${esc(u.display_name||u.username)}</div><div class="muted sm">@${esc(u.username)} · ${timeAgo(u.seen_at)}</div></div></div>`).join(''):'<p class="muted" style="padding:0 12px 12px">No views yet.</p>'}<button class="cancel" id="vx">Close</button></div>`;
@@ -2607,14 +2652,13 @@ function openStories(groups,gi,onClose){
 }
 
 Object.assign(VIEWS,{
-/* ---------- Chat tab: statuses bar + chats + communities ---------- */
+/* ---------- Communities tab: statuses bar + communities ---------- */
 chat(){
-  let filter='all',convs=[],coms=[],groups=[];
+  let coms=[],groups=[];
   const isBiz=profile.role==='business';
-  return {html:`<div class="top"><b style="font-size:22px">Chat</b></div>
+  return {html:`<div class="top"><b style="font-size:22px">Communities</b></div>
   <div class="mh" style="margin-top:0">Statuses</div><div class="hs" id="sbar2" style="margin-bottom:10px"><div class="muted sm" style="padding:10px">Loading…</div></div>
-  <div class="srchwrap"><div class="srch"><input id="cq" placeholder="Search people or businesses" autocomplete="off"></div><div id="cdrop" class="sdrop" style="display:none"></div></div>
-  <div class="chips" id="cf"><button class="on" data-f="all">All</button><button data-f="dm">Chats</button><button data-f="com">Communities</button></div>
+  <div class="srchwrap"><div class="srch"><input id="cq" placeholder="Business name or exact @username" autocomplete="off"></div><div id="cdrop" class="sdrop" style="display:none"></div></div>
   <div id="clist">${skel(5)}</div>`,
   async bind(){
     liveSearch($('cq'),$('cdrop'),{limit:8});
@@ -2638,21 +2682,16 @@ chat(){
       paintBar();
     }
     const paint=()=>{
-      const rows=[...(filter!=='com'?convs.map(c=>({t:'dm',at:c.last_at,c})):[]),...(filter!=='dm'?coms.map(c=>({t:'com',at:c.last_at,c})):[])].sort((a,b)=>new Date(b.at)-new Date(a.at));
-      $('clist').innerHTML=rows.length?rows.map((r,i)=>{const c=r.c;
-        return r.t==='dm'
-          ?`<button class="sr" data-i="${i}">${picAva(c.avatar_url,c.display_name)}<div class="grow"><div class="nm">${esc(c.display_name||c.username)}</div><div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last_mine?'You: ':''}${esc(c.last_body)}</div></div><span class="muted sm">${timeAgo(c.last_at)}</span></button>`
-          :`<button class="sr" data-i="${i}">${bizPic(c.logo_url)}<div class="grow"><div class="nm">${esc(c.name)} <span class="tg">Community</span></div><div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last_body?esc(c.last_body):nfol(c.members).replace('follower','member')}</div></div><span class="muted sm">${c.last_body?timeAgo(c.last_at):''}</span></button>`}).join('')
-        :`<div class="empty"><i>💬</i><b style="color:var(--text)">${filter==='com'?'No communities yet':'No chats yet'}</b><p>${filter==='com'?'Follow a business to join its community.':'Search for someone above and follow them to start chatting.'}</p></div>`;
-      document.querySelectorAll('#clist .sr').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.i],c=r.c;
-        if(r.t==='dm')show('dm',{id:c.other_id,name:c.display_name||c.username,username:c.username,avatar:c.avatar_url});else show('community',{id:c.id})});
+      const rows=[...coms].sort((a,b)=>new Date(b.last_at||0)-new Date(a.last_at||0));
+      $('clist').innerHTML=rows.length?rows.map((c,i)=>`<button class="sr" data-i="${i}">${bizPic(c.logo_url)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="muted sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last_body?esc(c.last_body):nfol(c.members).replace('follower','member')}</div></div><span class="muted sm">${c.last_body?timeAgo(c.last_at):''}</span></button>`).join('')
+        :`<div class="empty"><i>👥</i><b style="color:var(--text)">No communities yet</b><p>${isBiz?'Your community appears here.':'Follow a business to join its community.'}</p></div>`;
+      document.querySelectorAll('#clist .sr').forEach(b=>b.onclick=()=>show('community',{id:rows[+b.dataset.i].id}));
     };
-    document.querySelectorAll('#cf button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('#cf button').forEach(x=>x.classList.toggle('on',x===b));paint()});
     loadBar();
-    const [a,b]=await Promise.all([sb.rpc('my_conversations'),sb.rpc('my_communities')]);
+    const r=await sb.rpc('my_communities');
     if(cur.name!=='chat')return;
-    if(a.error&&b.error){$('clist').innerHTML='<div class="empty"><i>⚙️</i>Run bt_step6.sql in Supabase to switch on chats.</div>';return}
-    convs=a.data||[];coms=b.data||[];paint();
+    if(r.error){$('clist').innerHTML='<div class="empty"><i>⚙️</i>Could not load communities. Check your connection and try again.</div>';return}
+    coms=r.data||[];paint();
   }};
 },
 communities(){return VIEWS.chat()},
@@ -2780,13 +2819,13 @@ async function doLogout(){
 
 /* ---------- legal text (draft: have a Nigerian lawyer review before public launch) ---------- */
 const LEGAL={
-privacy:{title:'Privacy Policy',date:'16 November 2026',s:[
+privacy:{title:'Privacy Policy',date:'29 November 2026',s:[
 ['Who we are','BT (Business Tracker) is a local business discovery and community platform that connects people with businesses they visit in the physical world. In this policy, "BT", "we" and "us" means the BT team. Contact: '+SUPPORT_EMAIL+'.'],
 ['What this policy covers','This policy explains what personal information BT collects, why, who we share it with, and the choices you have. We process personal data in line with the Nigeria Data Protection Act 2023 (NDPA).'],
-['Information you give us','When you sign up we collect your name, username, email address, password (stored securely, never readable by us) and date of birth. Your date of birth is used only to confirm you are at least 16 and is not shown to other users. Business accounts also give us the business name, category, description, address and map location. You may add a bio, memories, stories, messages and other content you choose to post.'],
+['Information you give us','When you sign up we collect your name, username, email address, password (stored securely, never readable by us) and date of birth. Your date of birth is used only to confirm you are at least 16 and is not shown to other users. Business accounts also give us the business name, category, description, address and map location. You may add a bio, memories, statuses, community posts and other content you choose to post.'],
 ['Information collected when you use BT','When you check in at a business we process your device location and the business QR code to confirm you are present, and we record the visit and the EXP awarded. We keep your EXP, status, follows, blocks and settings. When you open the map, your device location is used on your phone and sent to us only to find businesses near you; it is not stored. We keep basic technical data such as sign-in times, the devices you sign in on, and security logs to protect the service.'],
-['How we use information','To create and secure your account; to verify visits and award EXP; to show businesses near you and on the map; to run communities, messaging and stories; to verify businesses and review reports; to prevent fraud and abuse; to send service emails such as confirmation codes; and to improve BT.'],
-['What other people can see','Your name, username, bio, status and follower information may be visible to other users. Your visit history, memories and Where You\'ve Been entries are private to you unless you choose to share them. Stories are visible only to the followers or people you share them with. Businesses see follower counts and may see aggregate visit activity; they do not see your private details.'],
+['How we use information','To create and secure your account; to verify visits and award EXP; to show businesses near you and on the map; to run communities, statuses and tags; to verify businesses and review reports; to prevent fraud and abuse; to send service emails such as confirmation codes; and to improve BT.'],
+['What other people can see','Your name, username, bio, status and follower information may be visible to other users. Your visit history, memories and Where You\'ve Been entries are private to you unless you choose to share them. Statuses last 24 hours and are shown to people who follow you and people you tag. If you tag a business, its owner and everyone in its community can see that status. People can only tag you if you both follow each other, and you can remove a tag of yourself. Businesses see follower counts and may see aggregate visit activity; they do not see your private details.'],
 ['Who we share data with','We do not sell your personal data. We use trusted service providers that process data for us: Supabase (database and sign-in), Cloudinary (photo and video storage and delivery), Brevo (sending emails), GitHub (hosting this web app), OpenStreetMap and Esri (map tiles and satellite imagery). We may disclose information if the law requires it or to protect users and BT from harm.'],
 ['Where data is stored','Our providers may store and process data outside Nigeria. Where that happens we rely on providers that apply appropriate safeguards.'],
 ['How long we keep data','We keep your data while your account is active. If you delete your account we delete or anonymise your personal data, except where we must keep limited records for security, fraud prevention or legal reasons.'],
@@ -2794,14 +2833,14 @@ privacy:{title:'Privacy Policy',date:'16 November 2026',s:[
 ['Your rights','You can ask to access, correct, delete or export your data, to object to or restrict certain processing, and to withdraw consent. Email '+SUPPORT_EMAIL+' and we will respond within a reasonable time. You may also complain to the Nigeria Data Protection Commission.'],
 ['Age','BT is for people aged 16 and over. If we learn that someone under 16 has an account, we will remove it.'],
 ['Changes','We may update this policy as BT grows. We will update the date above and, for important changes, notify you in the app.']]},
-terms:{title:'Terms of Use',date:'16 November 2026',s:[
+terms:{title:'Terms of Use',date:'29 November 2026',s:[
 ['Welcome','By creating an account or using BT you agree to these terms. If you do not agree, please do not use BT.'],
 ['Who can use BT','You must be at least 16 years old and give accurate information. You are responsible for your account and for keeping your password safe. One person may not run multiple accounts to gain EXP or status.'],
 ['What BT is','BT is a discovery and community platform. It is not an online shop. BT does not sell goods on behalf of businesses and is not a party to any purchase between you and a business.'],
 ['Check-ins and EXP','EXP is awarded only for genuine, verified visits made in person by scanning a business QR code at the location. Scan limits apply per business type, and visits beyond the limit earn no EXP. Cheating, including fake locations, sharing or copying QR codes, scripts or bots, may lead to EXP removal, suspension or a ban. EXP and status have no cash value.'],
 ['Your content','You own what you post, but you give BT permission to host, display and deliver it as part of the service. Only post content you have the right to share. Do not post anything illegal, hateful, harassing, sexual involving minors, misleading, infringing, or that exposes someone else\'s private information.'],
 ['Businesses','Businesses are reviewed before they appear on BT. Business accounts must give true details, may only post promotional content about their own business, and must follow the posting rules we set. We may remove content, hide a business or suspend an account that breaks these rules or the law.'],
-['Messaging and safety','You can block anyone at any time. Do not spam, threaten or impersonate others. We may review reports and take action, including removing content or accounts.'],
+['Communities, tags and safety','BT has no private chat. Conversations happen in business communities. You can block anyone at any time. Do not spam, threaten or impersonate others. We may review reports and take action, including removing content or accounts.'],
 ['Hierarchy and sponsored features','Status titles and any paid or sponsored features, when available, are governed by the extra rules shown in the app at that time.'],
 ['Availability','BT is in early access. We may change, pause or remove features, and the service may sometimes be unavailable. We do our best but do not promise it will always be error-free.'],
 ['Suspension and ending','You can stop using BT and ask us to delete your account at any time. We may suspend or end accounts that break these terms or put others at risk.'],
