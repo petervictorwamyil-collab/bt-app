@@ -555,7 +555,7 @@ async function validateMediaFile(file, {allowVideo=true, allowImage=true}={}){
  */
 async function uploadToCloudinary(file, resourceType='image'){
   if(!CLOUDINARY_CLOUD || !CLOUDINARY_PRESET){
-    toast('Cloudinary not configured yet');
+    toast('Uploads are not available right now');
     return null;
   }
   const fd=new FormData();
@@ -566,7 +566,7 @@ async function uploadToCloudinary(file, resourceType='image'){
   const res=await fetch(endpoint,{method:'POST',body:fd});
   const data=await res.json().catch(()=>({}));
   if(!res.ok){
-    const msg=data.error&&data.error.message?data.error.message:'Cloudinary upload failed';
+    const msg='Upload failed. Please try again.';
     throw new Error(msg);
   }
   const base=data.secure_url||data.url||null;
@@ -606,7 +606,7 @@ function loginView(msg=''){
   <h1 class="welcome">Welcome back 👋</h1><p class="muted" style="margin:0">Pick up where you left off.</p></div>
   <input id="em" type="email" placeholder="Email" autocomplete="email">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
-  <label class="chk"><input id="rm" type="checkbox"> <span>Remember me on this device<br><span class="muted sm">Stay signed in for up to ${SESSION_DAYS} days. Leave off on shared phones.</span></span></label>
+  <label class="chk"><input id="rm" type="checkbox"> <span>Remember me on this device</span></label>
   <div class="err" id="er">${esc(msg)}</div>
   <button class="btn" id="go">Log in</button>
   <div style="text-align:center"><button class="link" id="fg">Forgot password?</button></div>
@@ -654,7 +654,7 @@ function recoveryView(){
     if(a.length<8||!/[A-Za-z]/.test(a)||!/\d/.test(a)){$('er').textContent='Password must be 8+ characters with letters and numbers';return}
     if(a!==b){$('er').textContent='Passwords do not match';return}
     $('go').disabled=true;const {error}=await sb.auth.updateUser({password:a});$('go').disabled=false;
-    if(error){$('er').textContent=error.message;return}
+    if(error){$('er').textContent=fe(error);return}
     await sb.auth.signOut();recovering=false;history.replaceState(null,'',location.pathname);loginView('Password updated. Log in with your new password.')};
 }
 
@@ -672,13 +672,12 @@ function registerView(){
   <div id="spw"><label class="chk"><input id="sp" type="checkbox" checked> <span><b>Share my most visited spots.</b> ${SPOT_TEXT} You can turn this off now or later in Settings.</span></label></div>
   <label class="chk"><input id="ag" type="checkbox"> <span>I agree to the <a href="#" id="tl" class="vl">Terms of Use</a> and <a href="#" id="pl" class="vl">Privacy Policy</a></span></label>
   <div class="err" id="er"></div>
-  <button class="btn" id="go">Continue</button>
-  <p class="muted sm" id="hint" style="text-align:center">We will email you a code to confirm your address.</p></div>`;
+  <button class="btn" id="go">Continue</button></div>`;
   document.querySelector('[data-back]').onclick=()=>loginView();
   $('tl').onclick=e=>{e.preventDefault();openLegal('terms')};
   $('pl').onclick=e=>{e.preventDefault();openLegal('privacy')};
   const setRole=r=>{role=r;$('spw').style.display=r==='business'?'none':'';$('rc').className=r==='customer'?'on':'';$('rb').className=r==='business'?'on':'';
-    $('hint').textContent=r==='business'?'After confirming your email you will add your business details for review.':'We will email you a code to confirm your address.'};
+    };
   $('rc').onclick=()=>setRole('customer');$('rb').onclick=()=>setRole('business');
   $('go').onclick=async()=>{
     const name=$('nm').value.trim(),un=$('un').value.trim().toLowerCase(),email=$('em').value.trim(),pw=$('pw').value,pw2=$('pw2').value,dobS=$('dob').value;
@@ -697,7 +696,7 @@ function registerView(){
     const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{username:un,display_name:name,date_of_birth:dobS,role,...(role==='customer'?{share_spots:String(share)}:{})}}});
     $('go').disabled=false;
     if(error){const m=error.message.toLowerCase();
-      $('er').textContent=m.includes('database error')||m.includes('username')?'That username is taken or invalid. Try another.':m.includes('already')?'This email is already registered. Try logging in.':m.includes('sending')?'We could not send the code right now. Try again in a minute.':error.message;return}
+      $('er').textContent=m.includes('database error')||m.includes('username')?'That username is taken or invalid. Try another.':m.includes('already')?'This email is already registered. Try logging in.':m.includes('sending')?'We could not send the code right now. Try again in a minute.':fe(error);return}
     if(data.session){if(role==='customer')await sb.rpc('set_spot_sharing',{p_on:share});startApp()} else verifyView(email,role);
   };
 }
@@ -764,7 +763,7 @@ async function bizWizard(step=1,d={}){
     $('sb').onclick=async()=>{
       $('sb').disabled=true;
       const {error}=await sb.from('businesses').insert({owner_id:me.id,category_id:Number(d.cat),name:d.name,about:d.about||null,address:d.address,location:`SRID=4326;POINT(${d.lng} ${d.lat})`});
-      if(error){$('sb').disabled=false;$('er').textContent='Could not submit: '+error.message;return}
+      if(error){$('sb').disabled=false;$('er').textContent=fe(error);return}
       startApp();
     };
   }
@@ -890,7 +889,7 @@ async function startApp(){
   profile=profile||{display_name:'',username:'',role:'customer',global_exp:0};
   if(profile.role==='business'&&!myBiz){bizWizard(1);return}
   query='';show('home');
-  if(b.error)toast('Run bt_step3.sql in Supabase to list businesses');
+  if(b.error)toast('Could not load businesses. Try again.');
   startWatchers();nearbyIfAllowed();refreshNotif();spotNotice();clearInterval(window.__nt);window.__nt=setInterval(refreshNotif,60000);
 }
 
@@ -974,7 +973,6 @@ async function handleScannedQR(raw){
       const errMsg = (e && e.message) ? e.message : 'Check-in failed';
       render(`<b>Business QR</b><div class="nm" style="margin-top:6px">${esc(data.name||data.id)}</div>
         <p class="muted sm">${esc(errMsg)}</p>
-        <p class="muted sm">Need: valid business token, GPS, and device approved. See Supabase SQL notes.</p>
         <button class="btn sm2" style="margin-top:10px" id="qrHome2">OK</button>`);
       const h=$('qrHome2'); if(h) h.onclick=()=>window.__btShow&&window.__btShow('home');
       toast('Check-in failed');
@@ -1039,17 +1037,17 @@ function openComments(videoId,onCount){
     bg.querySelector('#cmt').textContent='Comments'+(rows.length?' ('+rows.length+(done?'':'+')+')':'');
     L.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>reportSheet('comment',b.dataset.rc));
     L.querySelectorAll('.cmd[data-i]').forEach(b=>b.onclick=async()=>{const c=rows[+b.dataset.i];if(!confirm('Delete this comment?'))return;
-      const {error}=await sb.rpc('delete_video_comment',{p_id:c.id});if(error){toast(error.message);return}
+      const {error}=await sb.rpc('delete_video_comment',{p_id:c.id});if(error){toast(fe(error));return}
       rows.splice(+b.dataset.i,1);paint();if(onCount)onCount(Math.max(0,(Number(cnt())||0)-1))});
     const m=L.querySelector('#cmm');if(m)m.onclick=()=>load();};
   const cnt=()=>{const el=document.querySelector(`[data-cm="${videoId}"] span`);return el?el.textContent:0};
   async function load(){const {data,error}=await sb.rpc('video_comments_list',{p_video:videoId,p_limit:20,p_before:last});
-    if(error){bg.querySelector('#cml').innerHTML=`<div class="empty"><i>⚙️</i>${esc(/does not exist|schema cache/i.test(error.message)?'Run bt_step9.sql in Supabase to switch on comments.':error.message)}</div>`;return}
+    if(error){bg.querySelector('#cml').innerHTML=`<div class="empty"><i>⚙️</i>${esc(/does not exist|schema cache/i.test(error.message)?'Could not load. Check your connection and try again.':fe(error))}</div>`;return}
     const d=data||[];rows=rows.concat(d);if(d.length<20)done=true;if(d.length)last=d[d.length-1].id;paint()}
   const send=async()=>{const i=bg.querySelector('#cmi'),t=i.value.trim();if(!t)return;
     const btn=bg.querySelector('#cms');btn.disabled=true;
     const {error}=await sb.rpc('post_video_comment',{p_video:videoId,p_body:t});btn.disabled=false;
-    if(error){toast(error.message);return}
+    if(error){toast(fe(error));return}
     i.value='';rows=[];last=null;done=false;await load();if(onCount)onCount((Number(cnt())||0)+1)};
   bg.querySelector('#cms').onclick=send;bg.querySelector('#cmi').onkeydown=e=>{if(e.key==='Enter')send()};
   load();
@@ -1091,7 +1089,7 @@ async function downloadQr(kind,opts){
 /* ---------- reporting ---------- */
 function reportSheet(kind,target){
   const go=async reason=>{const {error}=await sb.rpc('submit_report',{p_kind:kind,p_target:String(target),p_reason:reason});
-    toast(error?(/does not exist|schema cache/i.test(error.message)?'Reporting is not switched on yet':error.message):'Thanks. The BT team will review this.')};
+    toast(error?(/does not exist|schema cache/i.test(error.message)?'Not available right now. Try again later.':fe(error)):'Thanks. The BT team will review this.')};
   sheet([{t:'Spam or scam',fn:()=>go('spam')},{t:'Inappropriate content',fn:()=>go('inappropriate')},{t:'Harassment or bullying',fn:()=>go('harassment')},{t:'Fake or misleading',fn:()=>go('fake')},{t:'Something else',fn:()=>go('other')}]);
 }
 
@@ -1191,7 +1189,7 @@ const VIEWS={
             </div>
           </div>`;
         }).join('')}</div>`
-      : `<div class="card muted" style="text-align:center">No verified businesses yet. The founding cohort is coming soon.</div>`;
+      : `<div class="card muted" style="text-align:center">No verified businesses yet.</div>`;
 
     // EXP progress (customers only)
     const expBlock = isBiz ? '' : `
@@ -1445,7 +1443,7 @@ const VIEWS={
         payload = isBiz
           ? JSON.stringify({t:'bt_biz', id: myBiz.id, token: '', name: myBiz.name})
           : JSON.stringify({t:'bt_user', id: me.id, u: profile.username});
-        $('qrMeta').textContent = 'Could not load my_qr_token — run Supabase SQL / check business account';
+        $('qrMeta').textContent = 'Could not load your QR code. Try again.';
       }
       box.innerHTML='';
       if(typeof QRCode!=='undefined'){
@@ -1538,7 +1536,7 @@ const VIEWS={
         o.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const t=tm?$('utx'):cap;t.value+=b.dataset.e;t.focus();o.remove()})});
       document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{UPL.bg=+b.dataset.bg;const t=$('utx').value;window.__upKeep=true;show('statusCompose',{},false);setTimeout(()=>{if($('utx'))$('utx').value=t},0)});
       $('upost').onclick=async()=>{
-        if(!CLOUDINARY_CLOUD){toast('Connect Cloudinary first');return}
+        if(!CLOUDINARY_CLOUD){toast('Uploads are not available right now');return}
         let files=items.map(x=>x.f);
         if(tm){const t=($('utx').value||'').trim();if(!t){$('er').textContent='Type something first';return}files=[await textToFile(t,UPL.bg)]}
         let caption=(cap.value||'').trim();if(UPL.feel)caption=(caption+(caption?' — ':'')+'feeling '+UPL.feel).slice(0,150);
@@ -1580,7 +1578,7 @@ const VIEWS={
       $('uaa').onclick=()=>$('ucap').focus();
       $('umute').onclick=()=>{const v=$('uvid');v.muted=!v.muted;$('umute').firstChild.textContent=v.muted?'🔇':'🔊'};
       $('upost').onclick=async()=>{
-        if(!CLOUDINARY_CLOUD){toast('Connect Cloudinary first');return}
+        if(!CLOUDINARY_CLOUD){toast('Uploads are not available right now');return}
         $('upost').disabled=true;$('er').textContent='Checking video…';
         try{
           const bad=await validateMediaFile(x.f,{allowVideo:true,allowImage:false});if(bad)throw new Error(bad);
@@ -1645,7 +1643,7 @@ const VIEWS={
           let c=box.querySelector('.pcard');if(!c){c=document.createElement('div');c.className='pcard';c.style.cssText='position:absolute;left:10px;right:10px;bottom:96px;z-index:1000;background:#14142b;border:1px solid rgba(167,139,250,.5);border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.6)';box.appendChild(c)}
           c.innerHTML=`<b>${esc(b.name)}</b><div class="muted sm" style="margin:2px 0 10px">${esc(b.category||'')}${b.distance_m!=null?' · '+km(b.distance_m)+' away':''}</div><div style="display:flex;gap:8px"><a class="btn sm2" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;flex:1" href="https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}">🧭 Directions</a><button class="btn ghost sm2" style="flex:1" id="pcv">View business</button></div>`;
           c.querySelector('#pcv').onclick=()=>show('biz',{id:b.id})})});
-      msg.innerHTML=`<p class="muted sm" style="margin:0 0 4px 4px">📡 Your GPS accuracy: about ${Math.round(pos.acc||0)} m${(pos.acc||0)>100?' (weak — go outside and turn on High accuracy location)':''}</p><p class="muted sm" style="margin:0 0 8px 4px">${near.length?near.length+' business'+(near.length>1?'es':'')+' within 10 km of you':'No BT businesses near you yet. You are the first here.'}</p>`;
+      msg.innerHTML=`${(pos.acc||0)>100?'<p class="muted sm" style="margin:0 0 4px 4px">Weak location signal. Move outside for better accuracy.</p>':''}<p class="muted sm" style="margin:0 0 8px 4px">${near.length?near.length+' business'+(near.length>1?'es':'')+' within 10 km of you':'No BT businesses near you yet. You are the first here.'}</p>`;
     }};
   },
 
@@ -1654,7 +1652,7 @@ const VIEWS={
     return {html:`${topbar("Where You've Been")}
     <div class="card"><b>Save a memory</b><textarea id="nt" maxlength="500" placeholder="What made this visit special?" style="margin-top:10px"></textarea>
     <select id="bz"><option value="">Which business? (optional)</option>${businesses.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
-    <div class="err" id="er"></div><button class="btn" id="sv">Save memory</button><p class="muted sm">Photos and videos arrive with the next update. Memories are private to you.</p></div>
+    <div class="err" id="er"></div><button class="btn" id="sv">Save memory</button><p class="muted sm">Memories are private to you.</p></div>
     <div class="mh">Your memories</div><div id="ml"><p class="muted">Loading…</p></div>`,
     async bind(){
       const load=async()=>{const {data,error}=await sb.from('memories').select('id,note,created_at,businesses(name)').order('created_at',{ascending:false}).limit(50);
@@ -1662,7 +1660,7 @@ const VIEWS={
         document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this memory?')){await sb.from('memories').delete().eq('id',b.dataset.del);load()}})};
       $('sv').onclick=async()=>{const note=$('nt').value.trim();if(!note){$('er').textContent='Write something first';return}
         $('sv').disabled=true;const {error}=await sb.from('memories').insert({user_id:me.id,note,business_id:$('bz').value||null});$('sv').disabled=false;
-        if(error){$('er').textContent='Could not save: '+error.message;return}$('nt').value='';$('er').textContent='';toast('Memory saved');load()};
+        if(error){$('er').textContent=fe(error);return}$('nt').value='';$('er').textContent='';toast('Memory saved');load()};
       load();
     }};
   },
@@ -1736,12 +1734,12 @@ const VIEWS={
     </div>
     <label class="f">Name</label><input id="nm" maxlength="60" value="${esc(profile.display_name)}">
     <label class="f">Bio</label><textarea id="bio" maxlength="200" placeholder="Tell people about yourself" style="min-height:90px">${esc(profile.bio||'')}</textarea>
-    <div class="muted sm" style="margin:-6px 0 12px 4px" id="photoHint">Photo upload activates when Cloudinary is connected.</div>
+    <div class="muted sm" style="margin:-6px 0 12px 4px" id="photoHint">Choose a photo from your gallery.</div>
     <div class="err" id="er"></div><button class="btn" id="sv">Save</button>`,
     bind(){
       $('ph').onclick=()=>{
         if(window.CLOUDINARY_CLOUD) $('photoFile').click();
-        else toast('Connect Cloudinary first (cloud name + upload preset)');
+        else toast('Uploads are not available right now');
       };
       $('photoFile').onchange=async(e)=>{
         const file=e.target.files&&e.target.files[0]; if(!file) return;
@@ -1753,7 +1751,7 @@ const VIEWS={
           if(url){
             const {error}=await sb.from('profiles').update({avatar_url:url}).eq('id',me.id);
             if(!error){profile.avatar_url=url;$('editAva').innerHTML=`<img src="${esc(url)}" alt="">`;toast('Photo updated');}
-            else toast('Saved to Cloudinary but profile update failed');
+            else toast('Photo uploaded but your profile did not update. Try again.');
           }
         }catch(err){toast((err&&err.message)||'Upload failed');}
       };
@@ -1780,8 +1778,7 @@ const VIEWS={
       profile.username=n;profile.username_changed_at=new Date().toISOString();toast('Username updated');back()}}};
   },
   security(){
-    return {html:`${topbar('Account and security')}<div class="menu"><button data-go="changeEmail"><i>✉️</i>Email<em>${esc(me.email)}</em></button><button data-go="changePassword"><i>🔑</i>Password<em>›</em></button><button data-go="devices"><i>📱</i>Your devices<em>›</em></button></div>
-    <p class="muted sm">Signed in on this device. If you use a shared phone, log out when you are done.</p><div class="menu"><button class="danger" id="lo"><i>↪</i>Log out of this device</button></div>`,
+    return {html:`${topbar('Account and security')}<div class="menu"><button data-go="changeEmail"><i>✉️</i>Email<em>${esc(me.email)}</em></button><button data-go="changePassword"><i>🔑</i>Password<em>›</em></button><button data-go="devices"><i>📱</i>Your devices<em>›</em></button></div><div class="menu"><button class="danger" id="lo"><i>↪</i>Log out of this device</button></div>`,
     bind(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));$('lo').onclick=doLogout}};
   },
   changePassword(){
@@ -1798,14 +1795,14 @@ const VIEWS={
       const chk=await sb.auth.signInWithPassword({email:me.email,password:cp});
       if(chk.error){$('sv').disabled=false;$('er').textContent='Current password is wrong';return}
       const {error}=await sb.auth.updateUser({password:np});$('sv').disabled=false;
-      if(error){$('er').textContent=error.message;return}toast('Password updated');back()}}};
+      if(error){$('er').textContent=fe(error);return}toast('Password updated');back()}}};
   },
   changeEmail(){
     return {html:`${topbar('Change email')}<p class="muted">Current email: <b>${esc(me.email)}</b></p><label class="f">New email</label><input id="ne" type="email" autocomplete="email">
     <div class="err" id="er"></div><div class="ok" id="ok"></div><button class="btn" id="sv">Send confirmation</button>`,
     bind(){$('sv').onclick=async()=>{const ne=$('ne').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ne)){$('er').textContent='Enter a valid email';return}
       $('sv').disabled=true;const {error}=await sb.auth.updateUser({email:ne});$('sv').disabled=false;
-      if(error){$('er').textContent=error.message;return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
+      if(error){$('er').textContent=fe(error);return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
   },
   blocked(){
     return {html:`${topbar('Blocked accounts')}<p class="muted">Blocked people cannot follow or tag you.</p>
@@ -1825,7 +1822,7 @@ const VIEWS={
     return {html:`${topbar('Your devices')}<p class="muted">Devices that can sign in to your account. A login from a new device needs approval from one of these.</p><div id="dl">${skel(2,false)}</div>`,
       bind(){const load=async()=>{
         const {data,error}=await sb.from('trusted_devices').select('id,device_id,label,approved,denied,last_seen').order('last_seen',{ascending:false});
-        if(error){$('dl').innerHTML='<div class="card muted sm">Device security is not switched on yet. Run bt_step4.sql in Supabase.</div>';return}
+        if(error){$('dl').innerHTML='<div class="card muted sm">Device security is not switched on yet. Could not load. Check your connection and try again.</div>';return}
         $('dl').innerHTML=(data||[]).map(d=>{const mine=d.device_id===deviceId();
           return `<div class="card row"><div style="font-size:24px">📱</div><div class="grow"><div class="nm">${esc(d.label||'Device')}${mine?' <span class="vl sm">• This device</span>':''}</div>
           <div class="muted sm">${d.denied?'Denied':d.approved?'Approved':'Waiting for approval'} • last seen ${fmtDate(d.last_seen)}</div></div>
@@ -1858,7 +1855,7 @@ const dayChip=(box,d)=>{const k=new Date(d).toDateString();if(box.dataset.day===
 const clock=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const picAva=(url,name,cls='')=>{const u=safeImg(url);return `<div class="ava round ${cls}">${u?`<img src="${esc(u)}" alt="">`:esc(initial(name))}</div>`};
 const bizPic=(url,cls='')=>{const u=safeImg(url);return `<div class="ava ${cls}">${u?`<img src="${esc(u)}" alt="">`:'🏪'}</div>`};
-const fe=e=>{const m=(e&&e.message)||'';if(/Device not approved/.test(m))return 'This device is not approved yet.';if(/row-level security|policy/.test(m))return 'That is not allowed.';return m||'Something went wrong.'};
+const fe=e=>{const m=(e&&e.message)||'';if(/Device not approved/.test(m))return 'This device is not approved yet.';if(/row-level security|policy/.test(m))return 'That is not allowed.';if(/does not exist|schema cache|permission denied|violates|syntax error|JWT|bt_step|function public|column |relation /i.test(m))return 'Not available right now. Try again later.';return m||'Something went wrong.'};
 const nfol=n=>`${n} follower${n===1?'':'s'}`;
 function stopPoll(){if(window.__poll){clearInterval(window.__poll);window.__poll=null}}
 function sheet(items){
@@ -1900,7 +1897,7 @@ function liveSearch(inp,box,o={}){
     if(!last.length)box.innerHTML='<div class="muted sm" style="padding:14px">Searching…</div>';
     const {data,error}=await sb.rpc('find_all',{p_q:q.replace(/^@/,''),p_limit:limit});
     if(my!==seq)return;
-    if(error){box.innerHTML='<div class="muted sm" style="padding:14px">Search is not ready yet. Run bt_step13.sql in Supabase.</div>';return}
+    if(error){box.innerHTML='<div class="muted sm" style="padding:14px">Could not load. Check your connection and try again.</div>';return}
     last=data||[];paint();
   };
   inp.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};
@@ -2118,7 +2115,7 @@ nearby(){
       $('nl').innerHTML='<div class="muted sm" style="text-align:center;padding:24px">Searching…</div>';
       const {data,error}=await sb.rpc('nearby_businesses',{p_lat:pos.lat,p_lng:pos.lng,p_radius:radius,p_limit:50});
       if(cur.name!=='nearby')return;
-      if(error){$('nl').innerHTML='<div class="empty"><i>⚙️</i>Run bt_step4.sql in Supabase first.</div>';return}
+      if(error){$('nl').innerHTML='<div class="empty"><i>⚙️</i>Could not load. Check your connection and try again.</div>';return}
       $('nl').innerHTML=(data||[]).length?data.map(b=>`<button class="sr" data-id="${esc(b.id)}">${bizPic(b.logo_url)}<div class="grow"><div class="nm">${esc(b.name)}</div><div class="muted sm">${esc(b.category)} · ${nfol(b.follower_count||0)}</div></div><div class="vl sm" style="white-space:nowrap">📍 ${km(b.distance_m)}</div></button>`).join('')
         :`<div class="empty"><i>🏪</i><b style="color:var(--text)">No BT businesses within ${radius/1000} km</b><p>Try a wider distance. More businesses are joining soon.</p></div>`;
       document.querySelectorAll('#nl .sr').forEach(b=>b.onclick=()=>show('biz',{id:b.dataset.id}));
@@ -2180,13 +2177,11 @@ manageAccount(){
   const row=(k,l,e='')=>`<button data-go="${k}">${l}<em>${esc(e)||'›'}</em></button>`;
   return {html:`${topbar('Manage account')}
   <div class="menu">${row('editProfile','Edit profile (photo and bio)')}${row('v:changeName','Name',profile.display_name)}${row('v:username','Username','@'+profile.username)}${row('v:changeEmail','Email',masked)}${row('v:changePassword','Password','••••••••')}${profile.role==='business'?row('v:changeLocation','Business location'):''}</div>
-  <p class="muted sm">Changing your name, username, email or password needs your password and a code sent to your email. Name and username can each be changed once every 90 days.</p>
   <div class="menu" style="margin-top:14px"><button data-go="v:deleteAccount" class="danger">Delete account<em>›</em></button></div>`,
   bind(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k.startsWith('v:'))needVerify(k.slice(2));else show(k)})}};
 },
 security(){
   return {html:`${topbar('Security and login')}<div class="menu"><button data-go="devices"><i>📱</i>Your devices<em>›</em></button></div>
-  <p class="muted sm">Logging in on a new device sends an approval request to your other device. Sessions end after ${SESSION_DAYS} days if you chose “Remember me”, otherwise when you close the browser.</p>
   <div class="menu"><button class="danger" id="lo"><i>↪</i>Log out of this device</button></div>`,
   bind(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));$('lo').onclick=doLogout}};
 },
@@ -2264,7 +2259,7 @@ changePassword(){
     if(np.length<8||!/[A-Za-z]/.test(np)||!/\d/.test(np)){$('er').textContent='Use 8+ characters with letters and numbers';return}
     if(np!==np2){$('er').textContent='Passwords do not match';return}
     $('sv').disabled=true;const {error}=await sb.auth.updateUser({password:np});$('sv').disabled=false;
-    if(error){$('er').textContent=/different|same/i.test(error.message)?'Choose a password you have not used before':error.message;return}
+    if(error){$('er').textContent=/different|same/i.test(error.message)?'Choose a password you have not used before':fe(error);return}
     verifiedAt=0;toast('Password updated');back()}}};
 },
 changeEmail(){
@@ -2272,7 +2267,7 @@ changeEmail(){
   <div class="err" id="er"></div><div class="ok" id="ok"></div><button class="btn" id="sv">Send confirmation</button>`,
   bind(){$('sv').onclick=async()=>{const ne=$('ne').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ne)){$('er').textContent='Enter a valid email';return}
     $('sv').disabled=true;const {error}=await sb.auth.updateUser({email:ne});$('sv').disabled=false;
-    if(error){$('er').textContent=error.message;return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
+    if(error){$('er').textContent=fe(error);return}$('er').textContent='';$('ok').textContent='Check your inbox to confirm the new address. Your email changes after you confirm.'}}};
 },
 deleteAccount(){
   return {html:`${topbar('Delete account')}<div class="card"><b style="color:var(--red)">This cannot be undone.</b><p class="muted sm" style="margin:8px 0 0;line-height:1.5">Your profile, follows, posts, check-ins and EXP are permanently deleted. If you own a business, its page and community are deleted too.</p></div>
@@ -2289,7 +2284,6 @@ editProfile(){
   return {html:`${topbar('Edit profile')}
   <div style="text-align:center;margin-bottom:16px"><div id="editAva" style="display:inline-block">${avaHtml(profile,'xl')}</div><br><button class="link" id="ph">Change photo</button><input type="file" id="photoFile" accept="image/*" style="display:none"></div>
   <div class="menu"><button data-n="changeName"><i>👤</i>Name<em>${esc(profile.display_name)} ›</em></button><button data-n="username"><i>@</i>Username<em>@${esc(profile.username)} ›</em></button></div>
-  <p class="muted sm">Name and username need an email code and can each change once every 90 days.</p>
   <label class="f">Bio</label><textarea id="bio" maxlength="200" placeholder="Tell people about yourself" style="min-height:90px">${esc(profile.bio||'')}</textarea>
   <div class="err" id="er"></div><button class="btn" id="sv">Save bio</button>`,
   bind(){
@@ -2356,7 +2350,7 @@ changeLocation(){
   async bind(){
     const {data,error}=await sb.rpc('my_location_status');const st=data&&data[0];
     if(cur.name!=='changeLocation')return;
-    if(error||!st){$('lc').innerHTML='<div class="empty"><i>⚙️</i>Location change is not switched on yet. Ask BT to run bt_step12.sql.</div>';return}
+    if(error||!st){$('lc').innerHTML='<div class="empty"><i>⚙️</i>Could not load. Check your connection and try again.</div>';return}
     const cur_=`<div class="card"><b>Current location</b><div class="muted sm" style="margin:6px 0">📍 ${esc(st.address||'Not set')}</div>${st.lat!=null?`<a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lng}">See it on Google Maps</a>`:''}</div>`;
     if(!st.can_change){
       $('lc').innerHTML=`${cur_}<div class="card sm">You moved your location recently. You can change it yourself again on <b>${fmtDate(st.next_change_at)}</b> (once every 3 months).</div>
@@ -2380,7 +2374,7 @@ support(){
   async bind(){
     $('nw').onclick=()=>show('supportNew',{});
     const {data,error}=await sb.rpc('my_tickets');if(cur.name!=='support')return;
-    if(error){$('tl').innerHTML='<div class="empty"><i>⚙️</i>Messaging is not switched on yet. Ask BT to run bt_step12.sql.</div>';return}
+    if(error){$('tl').innerHTML='<div class="empty"><i>⚙️</i>Could not load. Check your connection and try again.</div>';return}
     const rows=data||[];
     $('tl').innerHTML=rows.length?rows.map(t=>`<button class="card row" data-t="${t.id}" style="width:100%;text-align:left;${t.user_unread?'border-color:var(--violet)':''}"><div style="font-size:24px">${t.user_unread?'🔴':t.status==='closed'?'✅':'💬'}</div><div class="grow"><div class="nm">${esc(t.subject)}</div><div class="muted sm">${esc((t.last_body||'').slice(0,80))}</div><div class="muted sm" style="margin-top:4px">${t.status==='closed'?'Closed · ':''}${timeAgo(t.updated_at)}</div></div></button>`).join('')
       :'<div class="empty"><i>💬</i>No messages yet.</div>';
@@ -2403,7 +2397,7 @@ supportNew(p){
       if(sj.length<3){$('er').textContent='Add a short title';return}if(bd.length<3){$('er').textContent='Write your message';return}
       let payload=null;if(cat==='location'){if(!pt){$('er').textContent='Attach your current location first';return}if($('na').value.trim().length<5){$('er').textContent='Enter the new address';return}payload={lat:pt.lat,lng:pt.lng,address:$('na').value.trim()}}
       $('sd').disabled=true;const {data,error}=await sb.rpc('open_ticket',{p_category:cat,p_subject:sj,p_body:bd,p_payload:payload});
-      if(error){$('sd').disabled=false;$('er').textContent=/does not exist|schema cache/i.test(error.message)?'Messaging is not switched on yet.':fe(error);return}
+      if(error){$('sd').disabled=false;$('er').textContent=/does not exist|schema cache/i.test(error.message)?'Not available right now. Try again later.':fe(error);return}
       toast('Sent to the BT team');stack.pop();show('supportThread',{id:data},false)};
   }};
 },
@@ -2523,7 +2517,7 @@ async function bizWizard(step=1,d={}){
       if(!d.photo){$('er').textContent='Add a photo of your shop front';return}
       $('sb').disabled=true;
       const {error}=await sb.rpc('submit_business',{p_name:d.name,p_category:Number(d.cat),p_other:d.other||null,p_about:d.about||null,p_address:d.address,p_lat:d.lat,p_lng:d.lng,p_phone:d.phone,p_reg:$('rg').value.trim()||null,p_photo:d.photo});
-      if(error){$('sb').disabled=false;$('er').textContent=/function .* does not exist|schema cache/i.test(error.message)?'Setup is not finished yet. Ask BT to run bt_step7.sql.':error.message;return}
+      if(error){$('sb').disabled=false;$('er').textContent=/function .* does not exist|schema cache/i.test(error.message)?'Could not submit right now. Try again later.':fe(error);return}
       startApp();
     };
   }
@@ -2541,7 +2535,7 @@ function openTagPicker(){
     const run=async()=>{
       const my=++seq,{data,error}=await sb.rpc('tag_options',{p_q:inp.value.trim()||null});
       if(my!==seq||!o.isConnected)return;
-      if(error){list.innerHTML='<p class="muted sm">Tagging is not ready yet. Run bt_step13.sql in Supabase.</p>';return}
+      if(error){list.innerHTML='<p class="muted sm">Could not load. Check your connection and try again.</p>';return}
       const rows=data||[];
       list.innerHTML=rows.length?rows.map((r,i)=>`<button class="sr" data-i="${i}">${r.kind==='business'?bizPic(r.avatar_url,'sm'):picAva(r.avatar_url,r.name,'sm')}<div class="grow"><div class="nm">${esc(r.name)}</div><div class="muted sm">${r.kind==='business'?'Business you follow':'@'+esc(r.username)}</div></div><span class="vl" data-m>${UPL.tags.some(t=>t.id===r.id)?'✓':''}</span></button>`).join('')
         :'<p class="muted sm" style="padding:8px">No match. You can tag businesses you follow, and people who follow you back.</p>';
@@ -2725,7 +2719,7 @@ chat(){
     async function loadBar(){
       const {data,error}=await sb.rpc('story_feed');
       if(cur.name!=='chat')return;
-      if(error){$('sbar2').innerHTML='<div class="muted sm" style="padding:10px">Statuses are not ready yet. Run bt_step7.sql in Supabase.</div>';return}
+      if(error){$('sbar2').innerHTML='<div class="muted sm" style="padding:10px">Could not load. Check your connection and try again.</div>';return}
       const map=new Map();
       (data||[]).forEach(s=>{if(!map.has(s.user_id))map.set(s.user_id,{uid:s.user_id,name:s.display_name||s.username,avatar_url:s.avatar_url,mine:s.user_id===me.id,items:[]});map.get(s.user_id).items.push(s)});
       groups=[...map.values()].sort((a,b)=>(b.mine-a.mine)||((a.items.every(s=>s.seen)?1:0)-(b.items.every(s=>s.seen)?1:0)));
@@ -2772,7 +2766,7 @@ discover(){
         const on=!b.classList.contains('on');
         b.classList.toggle('on',on);b.querySelector('.ic').textContent=on?'❤️':'🤍';b.classList.remove('pop');void b.offsetWidth;if(on)b.classList.add('pop');
         const {data,error}=await sb.rpc('set_video_like',{p_video:b.dataset.lk,p_on:on});
-        if(error){b.classList.toggle('on',!on);b.querySelector('.ic').textContent=on?'🤍':'❤️';toast(/does not exist|schema cache/i.test(error.message)?'Run bt_step9.sql in Supabase to switch on likes':error.message);return}
+        if(error){b.classList.toggle('on',!on);b.querySelector('.ic').textContent=on?'🤍':'❤️';toast(/does not exist|schema cache/i.test(error.message)?'Not available right now. Try again later.':fe(error));return}
         b.querySelector('span').textContent=data});
       root.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>reportSheet('video',b.dataset.rp));
       root.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>openComments(b.dataset.cm,n=>{b.querySelector('span').textContent=n}));
@@ -2794,7 +2788,7 @@ discover(){
       if(reset){before=null;end=false;feed.innerHTML='<div class="dcard"><div class="sk full"></div></div>'}
       const {data,error}=await sb.rpc('discover_feed',{p_tab:tab,p_q:q||null,p_limit:8,p_before:before});
       busy=false;if(cur.name!=='discover')return;
-      if(error){feed.innerHTML='<div class="empty"><i>⚙️</i>Run bt_step7.sql in Supabase to switch on the video feed.</div>';return}
+      if(error){feed.innerHTML='<div class="empty"><i>⚙️</i>Could not load. Check your connection and try again.</div>';return}
       const rows=data||[];
       if(reset)feed.innerHTML='';
       if(!rows.length){end=true;if(!feed.children.length)feed.innerHTML=`<div class="empty"><i>🎬</i><b style="color:var(--text)">${tab==='following'?'Nothing from businesses you follow':'No videos yet'}</b><p>${tab==='following'?'Follow businesses to see their videos here.':'Videos from verified businesses will appear here.'}</p></div>`;return}
@@ -2820,7 +2814,7 @@ notifications(){
     if(cur.name!=='notifications')return;
     const rows=data||[];
     $('nl').innerHTML=dev+(rows.length?rows.map((n,i)=>`<button class="card row" data-n="${i}" style="width:100%;text-align:left;${n.is_read?'':'border-color:var(--violet)'}"><div style="font-size:24px">${n.is_read?'🔔':'🔴'}</div><div class="grow"><div class="nm">${esc(n.title)}</div>${n.body?`<div class="muted sm">${esc(n.body)}</div>`:''}<div class="muted sm" style="margin-top:4px">${timeAgo(n.created_at)}</div></div></button>`).join('')
-      :(dev?'':error?'<div class="empty"><i>⚙️</i>Run bt_step7.sql in Supabase to switch on notifications.</div>':'<div class="empty"><i>🔔</i>You are all caught up. News from BT and updates about your account will show here.</div>'));
+      :(dev?'':error?'<div class="empty"><i>⚙️</i>Could not load. Check your connection and try again.</div>':'<div class="empty"><i>🔔</i>You are all caught up. News from BT and updates about your account will show here.</div>'));
     bindDev();
     document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=rows[+b.dataset.n];if(n&&n.link)goLink(n.link)});
     if(rows.some(n=>!n.is_read)){await sb.rpc('mark_notifications_read');unreadN=0;updateBadge()}
@@ -2856,7 +2850,7 @@ myBiz(){
       const {error}=await sb.from('businesses').update(patch).eq('id',myBiz.id);$('bsv').disabled=false;
       if(error){$('er').textContent='Could not save';return}Object.assign(myBiz,patch);toast('Saved');back()};
     const rs=$('rs');if(rs)rs.onclick=async()=>{rs.disabled=true;const {error}=await sb.rpc('resubmit_business');
-      if(error){rs.disabled=false;toast(error.message);return}toast('Sent for review again');startApp()};
+      if(error){rs.disabled=false;toast(fe(error));return}toast('Sent for review again');startApp()};
   }};
 }
 });
